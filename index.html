@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Love Letter</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      background-color: #f4d6d6;
+      font-family: 'Georgia', serif;
+      overflow-x: hidden;
+      padding: 28px 16px 48px;
+    }
+
+    /* Panel lagu & tombol play di bagian atas */
+    .music-bar {
+      width: 100%;
+      max-width: 320px;
+      background-color: #fffdf5;
+      border: 1.5px dashed #e6ccb2;
+      border-radius: 14px;
+      padding: 14px 14px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+      margin-bottom: 128px;
+      z-index: 10;
+      text-align: center;
+    }
+
+    .music-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .music-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .music-title {
+      font-size: 13.5px;
+      font-weight: bold;
+      color: #4a2c2a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .music-artist {
+      font-size: 11.5px;
+      font-family: sans-serif;
+      color: #8d6e63;
+    }
+
+    .play-action-btn {
+      background-color: #e63946;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .play-action-btn:hover {
+      background-color: #c92a37;
+    }
+
+    .play-action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .play-note {
+      margin-top: 8px;
+      font-size: 12px;
+      font-family: sans-serif;
+      color: #6d2e38;
+      background-color: #fde2e4;
+      padding: 6px 10px;
+      border-radius: 8px;
+      line-height: 1.4;
+    }
+
+    .container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      margin-top: 24px;
+    }
+
+    /* Amplop utama (bagian dalam belakang) */
+    .envelope {
+      position: relative;
+      width: 300px;
+      height: 200px;
+      background-color: #f08080;
+      border-radius: 0 0 8px 8px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+      z-index: 2;
+    }
+
+    /* Tutup amplop bagian atas */
+    .envelope::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 150px solid transparent;
+      border-right: 150px solid transparent;
+      border-top: 115px solid #f4978e;
+      transform-origin: top;
+      transition: transform 0.45s ease, z-index 0.45s ease;
+      z-index: 4;
+    }
+
+    /* Lipatan depan amplop penuh */
+    .envelope::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-top: 100px solid transparent;
+      border-bottom: 100px solid #ef8a80;
+      border-left: 150px solid #f5a39b;
+      border-right: 150px solid #e57373;
+      border-radius: 0 0 8px 8px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Kartu surat di dalam amplop */
+    .card {
+      position: absolute;
+      top: 25px;
+      left: 15px;
+      width: 270px;
+      height: 160px;
+      background-color: #fffdf5;
+      border: 2px dashed #e6ccb2;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: left;
+      padding: 14px 14px 18px;
+      transition: transform 0.45s ease, height 0.45s ease, top 0.45s ease, z-index 0.45s ease;
+      z-index: 2;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Saat amplop dibuka, kartu naik dengan jarak aman dari pemutar lagu */
+    .container.open .envelope::before {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .container.open .card {
+      top: -80px;
+      height: 235px;
+      z-index: 5;
+      cursor: grab;
+    }
+
+    .container.open .card:active {
+      cursor: grabbing;
+    }
+
+    .card-header {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #e6ccb2;
+    }
+
+    .card .text {
+      font-size: 20px;
+      font-weight: bold;
+      color: #4a2c2a;
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    /* Hati simetris di tengah kartu */
+    .heart-icon {
+      width: 24px;
+      height: 24px;
+      fill: #e63946;
+      flex-shrink: 0;
+    }
+
+    .hints-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .container.open .hints-group {
+      opacity: 1;
+    }
+
+    .scroll-hint {
+      font-size: 11px;
+      font-family: sans-serif;
+      color: #9c6644;
+      background-color: #faedcd;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .translate-note-top {
+      font-size: 11.5px;
+      font-family: sans-serif;
+      color: #6d2e38;
+      background-color: #fde2e4;
+      padding: 4px 10px;
+      border-radius: 8px;
+      line-height: 1.35;
+    }
+
+    /* Isi surat yang bisa digeser */
+    .letter-body {
+      display: none;
+      width: 100%;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #3d2c2e;
+    }
+
+    .container.open .letter-body {
+      display: block;
+    }
+
+    .letter-body p {
+      margin-bottom: 10px;
+    }
+
+    .translate-divider {
+      margin: 14px 0 10px;
+      padding: 6px 8px;
+      background-color: #fde2e4;
+      border-left: 3px solid #e63946;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 12.5px;
+      color: #6d2e38;
+    }
+
+    /* Bayangan di bawah amplop */
+    .shadow {
+      width: 220px;
+      height: 18px;
+      background: rgba(0, 0, 0, 0.14);
+      border-radius: 50%;
+      margin-top: 32px;
+      filter: blur(3px);
+      transition: transform 0.4s ease, width 0.4s ease;
+    }
+
+    .container.open .shadow {
+      width: 190px;
+      transform: scale(0.92);
+    }
+
+    /* Hati kecil melayang simetris */
+    .floating-heart {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      fill: #e63946;
+      pointer-events: none;
+      z-index: 6;
+      animation: floatUp 1.8s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 0.95;
+        transform: translateY(0) translateX(0) scale(0.8);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-130px) translateX(var(--drift, 0px)) scale(1.15);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="music-bar" id="musicBar">
+    <div class="music-header">
+      <div class="music-info">
+        <span class="music-title">What If I Call</span>
+        <span class="music-artist">Alex Crichton</span>
+      </div>
+      <button type="button" class="play-action-btn" id="playAndOpenBtn">▶ Play</button>
+    </div>
+    <div class="play-note" id="playNote">play dulu ya sebelum buka amplopnya</div>
+  </div>
+
+  <audio id="bgMusic" src="Lagu.mp3" loop preload="auto"></audio>
+
+  <div class="container" id="letterBox">
+    <div class="envelope">
+      <div class="card" id="letterCard">
+        <div class="card-header">
+          <div class="text">To my<br />Crush<br />I love You!</div>
+          <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+          </svg>
+          <div class="hints-group">
+            <div class="scroll-hint">↕ Surat bisa digeser ke bawah</div>
+            <div class="translate-note-top">kalau mau translate aku udah siapin di bawah :)</div>
+          </div>
+        </div>
+
+        <div class="letter-body" id="letterBody">
+          <p>"Honestly, I don't even know where to start after reading all of this. It feels heavy, warm, sad, and makes me sit in silence for a long time. Thank you for writing this much and being this honest, even going out of your way to write it in English. Just take it as me intentionally reading slowly, word by word, without rushing, so every single sentence actually lands instead of just passing by.</p>
+
+          <p>First, I really understand why you feel that way, in the first part. Not everyone is built to be comfortable with conversations looping around the same things every day, or feeling obligated to reply in seconds just to meet relationship expectations. The outside world can be way too noisy, too demanding, and too fast for a mind and heart that are already full. Especially when you have to manage your emotions, energy, and life rhythm with a condition that isn't always easy to predict. So if you choose to step back for a bit, turn off notifications, disappear into your own world, and enjoy the quiet in your room without having to explain anything, to me, that's not weird. That's how you breathe. That's how you keep yourself from breaking down.</p>
+
+          <p>I've also never seen you as anti-romance or heartless. Quite the opposite, from the way you write, it's obvious you feel everything so deeply. Sometimes too deeply, to the point of overwhelming yourself. Choosing peace, choosing comfort in your own space, and refusing to force yourself into a role that keeps draining your energy isn't a sin. You're not a bad person just because you need a break or because you'd rather be alone than pretend you can handle it.</p>
+
+          <p>Then getting to the second part... honestly, that part made my chest feel a little tight.</p>
+
+          <p>I hear all the apologies you wrote. Sorry for little arguments blowing up, for disappearing without a word, for pulling closer and then pushing away again, for coming back and leaving again. I want you to know one thing clearly: I've never viewed you as someone who intentionally plays with other people's feelings for fun. Behind all those confusing or hurtful patterns, I know there's a tug-of-war between "I miss you and want to be close" and "I'm afraid of losing my safe space and can't bring myself to explain my state." Those two things collide inside you, and what comes out is often silence or pulling away.</p>
+
+          <p>As for the birthday still sitting on the calendar, the little memories that still give you butterflies, and the missing that doesn't fade easily, I won't pretend time just erases all of it. There are parts of the past that really leave a mark. But I've also been learning to see reality more clearly. Missing someone is real, affection might still exist in certain corners, yet missing each other alone often isn't enough for two people to walk together again without hurting or forcing each other.</p>
+
+          <p>You said you feel like someone who doesn't know how to love properly, or feels too comfortable in your own world that you've forgotten how to let someone in. Please don't be too hard on yourself about that. Everyone's way of loving and holding on is different. Maybe the way we were back then just hadn't found its rhythm. our timing wasn't right, our capacities were at different points, and our expectations often didn't meet in the middle. That doesn't mean you're a total failure as a person or as a partner. It just means our dynamic back then was complicated and full of friction.</p>
+
+          <p>I also don't want to make you feel cornered or feel like, "Oh, I have to change fast and open the door so I don't disappoint him again." Not like that. If your quiet, solitary, low-demand world is the safest place for you to heal, stay stable, and rest right now, that's okay. You don't have to rush out of your comfort zone just to prove something or to fulfill a "what if we tried again" scenario.</p>
+
+          <p>If one day you still aren't ready to open the door to anyone, including me, I can accept that with an open heart. And if one day you slowly learn to open up again, whatever path the future takes, I hope it happens because you're genuinely ready and feel safe, not out of pressure or guilt.</p>
+
+          <p>For now, I just want to say thank you for being honest this far. It's not easy to admit flaws, habits that confuse others, and lingering longing without covering it all up with pride. Take good care of yourself. Nurture the peace you're building. You don't have to keep blaming the past so harshly, just take it slow, at your own breath and pace.</p>
+
+          <p>And honestly, behind all the understanding and space I give you, there's one thing I can't lie about either, I miss you too. A lot. I still hope in a slower, more mature, and more mutually understanding way, that someday we can be together again.</p>
+
+          <div class="translate-divider">kalau mau translate aku udah siapin di bawah :)</div>
+
+          <p>Jujur, aku nggak tahu harus mulai dari mana setelah baca semuanya. Rasanya berat, hangat, sedih, sekaligus bikin aku terdiam cukup lama. Terima kasih ya sudah nulis sepanjang ini dan sejujur ini, bahkan sampai repot-repot nulis pakai bahasa Inggris segala. Anggap saja aku memang niat baca pelan-pelan, kata demi kata, tanpa buru-buru, supaya setiap kalimatnya benar-benar sampai dan nggak cuma lewat begitu saja.</p>
+
+          <p>Pertama, aku sangat paham mengapa kamu merasa seperti itu, di bagian pertama. Sungguh, aku paham kenapa kamu ngerasa begitu. Nggak semua orang diciptakan buat nyaman dengan obrolan yang muter di hal yang sama setiap hari, atau ngerasa punya kewajiban bales pesan dalam hitungan detik cuma demi memenuhi ekspektasi hubungan. Dunia luar kadang terlalu bising, terlalu menuntut, dan terlalu cepat buat kepala dan hati yang sudah penuh. Apalagi kalau kamu harus mengatur emosi, energi, dan ritme hidup dengan kondisi yang nggak selalu mudah diprediksi. Jadi, kalau kamu milih mundur sejenak, mematikan notifikasi, ngilang ke duniamu sendiri, dan menikmati sunyi di kamar tanpa harus jelasin apa-apa, buatku itu bukan hal aneh. Itu cara kamu napas. Itu cara kamu jaga diri supaya nggak tumbang.</p>
+
+          <p>Aku juga nggak pernah nganggep kamu anti sama cinta atau nggak punya hati. Justru kebalikannya, dari cara kamu nulis, kelihatan banget kalau kamu ngerasain semuanya dengan sangat dalam. Kadang terlalu dalam sampai bikin kewalahan sendiri. Milih damai, milih nyaman dengan ruang sendiri, dan nggak mau maksain diri masuk ke peran yang bikin energi kamu habis terus-terusan bukanlah dosa. Kamu nggak jahat cuma karena kamu butuh jeda atau karena kamu lebih suka sendirian daripada pura-pura sanggup.</p>
+
+          <p>Lalu masuk ke bagian kedua... jujur, di bagian itu dadaku agak sesak.</p>
+
+          <p>Aku dengar semua maaf yang kamu tulis. Maaf soal pertengkaran kecil yang melebar, soal menghilang tanpa kabar, soal narik lalu ngedorong lagi, soal dateng terus pergi lagi. Aku mau kamu tahu satu hal dengan jelas: aku nggak pernah ngelihat kamu sebagai orang yang sengaja mainin perasaan orang lain buat bersenang-senang. Di balik semua pola yang bikin bingung atau bikin sakit itu, aku tahu ada tarikan antara "aku kangen dan pengen deket" dengan "aku takut kehilangan ruang amanku dan nggak sanggup jelasin keadaanku". Dua hal itu bertabrakan di dalam diri kamu, dan yang keluar sering kali adalah diam atau menjauh.</p>
+
+          <p>Soal tanggal ulang tahun yang masih ada di kalender, kenangan kecil yang masih bikin deg-degan, dan rasa kangen yang nggak gampang hilang, aku juga nggak munafik kalau bilang waktu begitu saja menghapus semuanya. Ada bagian dari masa lalu yang memang ninggalin jejak. Tapi aku juga belajar buat ngelihat kenyataan dengan lebih jernih: kangen itu nyata, sayang itu bisa aja masih ada di sudut-sudut tertentu, tapi kangen saja sering kali belum cukup buat bikin dua orang bisa jalan lagi tanpa saling melukai atau saling memaksa.</p>
+
+          <p>Kamu bilang kamu ngerasa jadi orang yang nggak tahu cara mencintai dengan benar, atau ngerasa terlalu nyaman di duniamu sendiri sampai lupa cara ngajak orang lain masuk. Tolong jangan terlalu keras sama dirimu sendiri soal itu. Cara setiap orang mencintai dan bertahan itu berbeda. Mungkin cara kita dulu memang belum ketemu ritmenya, waktu kita belum pas, kapasitas kita lagi di titik yang beda, dan ekspektasi kita sering nggak ketemu di tengah. Itu bukan berarti kamu gagal total jadi manusia atau jadi pasangan. Itu cuma berarti dinamika kita dulu memang rumit dan penuh gesekan.</p>
+
+          <p>Aku juga nggak mau bikin kamu ngerasa terpojok atau ngerasa "wah, aku harus cepet-cepet berubah dan buka pintu biar nggak bikin dia kecewa lagi." Nggak gitu. Kalau sekarang duniamu yang tenang, sendiri, dan minim tuntutan itu adalah tempat paling aman buat kamu sembuh, jaga stabilitas, dan istirahat, ya nggak apa-apa. Kamu nggak harus buru-buru keluar dari zona nyamanmu cuma demi membuktikan sesuatu atau demi memenuhi skenario "bagaimana kalau kita coba lagi".</p>
+
+          <p>Kalau suatu hari nanti kamu memang belum siap buka pintu buat siapa pun, termasuk buat aku, aku bisa terima itu dengan lapang dada. Dan kalau pun suatu hari kamu pelan-pelan belajar membuka diri lagi, entah ke depan jalannya gimana, aku harap itu terjadi karena kamu memang sudah siap dan merasa aman, bukan karena keterpaksaan atau rasa bersalah.</p>
+
+          <p>Untuk sekarang, aku cuma mau bilang makasih sudah mau jujur sejauh ini. Nggak gampang mengakui kelemahan, kebiasaan yang bikin orang lain bingung, dan rasa rindu yang masih nyisa tanpa menutupi semuanya dengan gengsi. Jaga dirimu baik-baik ya. Rawat damai yang sedang kamu bangun. Nggak usah terlalu keras nyalahin masa lalu terus-menerus, pelan-pelan saja, sesuai napas dan tenagamu sendiri.</p>
+
+          <p>Dan sejujurnya, di balik semua pengertian dan ruang yang aku kasih buat kamu, ada satu hal yang juga nggak bisa aku bohongi, aku juga rindu kamu. Banget. Aku masih berharap, dengan cara yang lebih pelan, lebih dewasa, dan lebih saling mengerti, suatu hari nanti kita bisa bersama lagi.</p>
+        </div>
+      </div>
+    </div>
+    <div class="shadow"></div>
+  </div>
+
+  <script>
+    $(document).ready(function () {
+      const $box = $("#letterBox");
+      const $card = $("#letterCard");
+      const $playBtn = $("#playAndOpenBtn");
+      const $playNote = $("#playNote");
+      const audioEl = document.getElementById("bgMusic");
+      let heartInterval = null;
+      let isPlaying = false;
+
+      const candidateFiles = [
+        "Lagu.mp3",
+        "lagu.mp3",
+        "Lagu.m4a",
+        "lagu.m4a",
+        "Lagu.ogg",
+        "lagu.ogg"
+      ];
+
+      const heartSvg = `
+        <svg class="floating-heart" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+        </svg>
+      `;
+
+      function spawnHeart() {
+        const leftPos = Math.floor(Math.random() * 240) + 30;
+        const drift = Math.floor(Math.random() * 50) - 25 + "px";
+        const $heart = $(heartSvg).css({
+          left: leftPos + "px",
+          top: "20px",
+          "--drift": drift
+        });
+
+        $(".envelope").append($heart);
+
+        setTimeout(() => {
+          $heart.remove();
+        }, 1800);
+      }
+
+      function openLetter() {
+        if (!$box.hasClass("open")) {
+          $box.addClass("open");
+          spawnHeart();
+          heartInterval = setInterval(spawnHeart, 350);
+        }
+      }
+
+      function closeLetter() {
+        $box.removeClass("open");
+        $card.scrollTop(0);
+        clearInterval(heartInterval);
+      }
+
+      function tryCandidate(index) {
+        if (!audioEl || index >= candidateFiles.length) {
+          $playNote.html("Pastikan <b>Lagu.mp3</b> dan <b>index.html</b> tersimpan di folder yang sama lalu di-save.");
+          return;
+        }
+
+        audioEl.src = candidateFiles[index];
+        audioEl.load();
+
+        audioEl.play().then(function () {
+          isPlaying = true;
+          $playBtn.text("▶ Diputar");
+          $playNote.text("Lagu sedang diputar berulang...");
+        }).catch(function () {
+          tryCandidate(index + 1);
+        });
+      }
+
+      function startMusicAndOpen() {
+        if (!isPlaying) {
+          tryCandidate(0);
+        }
+        openLetter();
+      }
+
+      $playBtn.on("click", function (e) {
+        e.stopPropagation();
+        startMusicAndOpen();
+      });
+
+      $box.on("click", function (e) {
+        if (!$box.hasClass("open")) {
+          startMusicAndOpen();
+        } else if (!$(e.target).closest(".letter-body").length && $(e.target).closest(".card-header").length) {
+          closeLetter();
+        }
+      });
+
+      $card.on("touchstart touchmove click", function (e) {
+        if ($box.hasClass("open")) {
+          e.stopPropagation();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
